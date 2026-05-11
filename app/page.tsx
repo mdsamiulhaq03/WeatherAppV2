@@ -1,65 +1,154 @@
-import Image from "next/image";
+"use client";
+import { useEffect, useCallback, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useWeather } from "@/context/WeatherContext";
+import {
+  fetchCurrentWeather,
+  fetchByCity,
+  fetchForecast,
+  fetchAQI,
+  fetchUVI,
+} from "@/lib/weather";
+import { saveLastCity, loadLastCity } from "@/lib/storage";
+import SearchBar from "@/components/SearchBar";
+import WeatherCard from "@/components/WeatherCard";
+import Forecast from "@/components/Forecast";
+import HourlyStrip from "@/components/HourlyStrip";
+import ExtraStats from "@/components/ExtraStats";
+import UnitToggle from "@/components/UnitToggle";
+import ThemeToggle from "@/components/ThemeToggle";
+import Skeleton from "@/components/Skeleton";
+
+const MapPicker = dynamic(() => import("@/components/MapPicker"), { ssr: false });
+
 
 export default function Home() {
+  const weather = useWeather();
+  const initialized = useRef(false);
+
+  const loadAllData = useCallback(async (lat: number, lon: number) => {
+    weather.setLoading(true);
+    weather.setError(null);
+    try {
+      const [current, forecast, aqi, uvi] = await Promise.all([
+        fetchCurrentWeather(lat, lon),
+        fetchForecast(lat, lon),
+        fetchAQI(lat, lon),
+        fetchUVI(lat, lon),
+      ]);
+      weather.setCurrent(current);
+      weather.setDaily(forecast.daily);
+      weather.setHourly(forecast.hourly);
+      weather.setAqi(aqi);
+      weather.setUvi(uvi);
+      saveLastCity(current.city);
+    } catch (e: unknown) {
+      weather.setError((e as Error)?.message ?? "Failed to fetch weather data.");
+    } finally {
+      weather.setLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSearch = useCallback(async (city: string) => {
+    weather.setLoading(true);
+    weather.setError(null);
+    try {
+      const current = await fetchByCity(city);
+      weather.setCurrent(current);
+      saveLastCity(city);
+      const [forecast, aqi, uvi] = await Promise.all([
+        fetchForecast(current.lat, current.lon),
+        fetchAQI(current.lat, current.lon),
+        fetchUVI(current.lat, current.lon),
+      ]);
+      weather.setDaily(forecast.daily);
+      weather.setHourly(forecast.hourly);
+      weather.setAqi(aqi);
+      weather.setUvi(uvi);
+    } catch (e: unknown) {
+      weather.setError((e as Error)?.message ?? "City not found.");
+    } finally {
+      weather.setLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+
+    const lastCity = loadLastCity();
+    if (lastCity) {
+      handleSearch(lastCity);
+      return;
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => loadAllData(pos.coords.latitude, pos.coords.longitude),
+        () => handleSearch("London"),
+      );
+    } else {
+      handleSearch("London");
+    }
+  }, [handleSearch, loadAllData]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="min-h-screen bg-zinc-50 dark:bg-black">
+      <div className="max-w-3xl mx-auto px-4 py-8 space-y-5">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h1 className="text-xl font-bold text-green-900 dark:text-white tracking-tight">
+              Batas Weather 
+            </h1>
+            {weather.current && (
+              <p className="text-sm text-zinc-500">
+                {new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <UnitToggle />
+            <ThemeToggle />
+          </div>
+        </div>
+
+        <SearchBar
+          onSearch={handleSearch}
+          loading={weather.loading}
+          onLocate={() => {
+            if (!navigator.geolocation) return;
+            weather.setLoading(true);
+            navigator.geolocation.getCurrentPosition(
+              (pos) => loadAllData(pos.coords.latitude, pos.coords.longitude),
+              () => weather.setLoading(false),
+            );
+          }}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        {weather.error && (
+          <div className="rounded-2xl p-4 bg-red-500/20 border border-red-400/30 text-red-500 dark:text-red-300 text-sm">
+            {weather.error}
+          </div>
+        )}
+
+        {weather.loading && !weather.current && <Skeleton />}
+
+        {weather.current && (
+          <>
+            <WeatherCard />
+            <HourlyStrip />
+            <Forecast />
+            <ExtraStats />
+            <MapPicker
+              lat={weather.current.lat}
+              lon={weather.current.lon}
+              onPick={(lat, lon) => loadAllData(lat, lon)}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+          </>
+        )}
+      </div>
+    </main>
   );
 }
