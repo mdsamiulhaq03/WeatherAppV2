@@ -46,9 +46,19 @@ export interface UVData {
 }
 
 async function fetchJSON(url: string) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
-  return res.json();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  } catch (e) {
+    if ((e as Error).name === "AbortError")
+      throw new Error("Request timed out — check your connection and try again.");
+    throw e;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function fetchCurrentWeather(lat: number, lon: number): Promise<CurrentWeather> {
@@ -73,7 +83,10 @@ export async function fetchCurrentWeather(lat: number, lon: number): Promise<Cur
 }
 
 export async function fetchByCity(city: string): Promise<CurrentWeather> {
-  const data = await fetchJSON(`${BASE}/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`);
+  const res = await fetch(`${BASE}/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`);
+  if (res.status === 404) throw new Error(`"${city}" not found — try a full name like "London, UK" or "New York, US"`);
+  if (!res.ok) throw new Error(`Failed to fetch weather (HTTP ${res.status})`);
+  const data = await res.json();
   return {
     city: data.name,
     country: data.sys.country,
@@ -117,14 +130,20 @@ export async function fetchForecast(lat: number, lon: number): Promise<{ daily: 
 
   const daily: ForecastDay[] = Array.from(dayMap.entries())
     .slice(0, 5)
-    .map(([day, d]) => ({
-      date: new Date(day).getTime() / 1000,
-      high: Math.max(...d.temps),
-      low: Math.min(...d.temps),
-      conditionCode: d.codes[Math.floor(d.codes.length / 2)],
-      conditionText: d.texts[Math.floor(d.texts.length / 2)],
-      pop: Math.max(...d.pops),
-    }));
+    .map(([day, d]) => {
+      const codeCount = new Map<number, number>();
+      for (const code of d.codes) codeCount.set(code, (codeCount.get(code) ?? 0) + 1);
+      const conditionCode = [...codeCount.entries()].sort((a, b) => b[1] - a[1])[0][0];
+      const conditionText = d.texts[d.codes.indexOf(conditionCode)];
+      return {
+        date: new Date(day).getTime() / 1000,
+        high: Math.max(...d.temps),
+        low: Math.min(...d.temps),
+        conditionCode,
+        conditionText,
+        pop: Math.max(...d.pops),
+      };
+    });
 
   return { daily, hourly };
 }

@@ -4,7 +4,17 @@ import { getWeatherIcon } from "@/lib/iconMap";
 import { SunriseIcon, SunsetIcon } from "@/components/ui/animated-weather-icons";
 
 function toDisplay(tempC: number, unit: "C" | "F") {
-  return unit === "C" ? tempC.toFixed(1) : ((tempC * 9) / 5 + 32).toFixed(1);
+  return unit === "C" ? Math.round(tempC) : Math.round((tempC * 9) / 5 + 32);
+}
+
+function windDisplay(ms: number, unit: "C" | "F") {
+  return unit === "C" ? `${ms.toFixed(1)} m/s` : `${(ms * 2.237).toFixed(0)} mph`;
+}
+
+function visDisplay(meters: number, unit: "C" | "F") {
+  return unit === "C"
+    ? `${(meters / 1000).toFixed(1)} km`
+    : `${(meters / 1609).toFixed(1)} mi`;
 }
 
 function formatTime(unix: number) {
@@ -37,8 +47,8 @@ export default function WeatherCard() {
       <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
         <Stat label="Feels Like" value={`${toDisplay(current.feelsLike, unit)}°${unit}`} />
         <Stat label="Humidity" value={`${current.humidity}%`} />
-        <Stat label="Wind" value={`${current.windSpeed} m/s`} />
-        <Stat label="Pressure" value={`${current.pressure} hPa`} />
+        <Stat label="Wind" value={windDisplay(current.windSpeed, unit)} />
+        <Stat label="Visibility" value={visDisplay(current.visibility, unit)} />
       </div>
 
       <div className="mt-4 flex gap-5 text-sm text-zinc-500">

@@ -6,6 +6,14 @@ function toDisplay(tempC: number, unit: "C" | "F") {
   return unit === "C" ? Math.round(tempC) : Math.round((tempC * 9) / 5 + 32);
 }
 
+function Droplet() {
+  return (
+    <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" className="shrink-0">
+      <path d="M12 2C6.5 9 4 13.5 4 16a8 8 0 0 0 16 0c0-2.5-2.5-7-8-14z"/>
+    </svg>
+  );
+}
+
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function Forecast() {
@@ -32,7 +40,8 @@ export default function Forecast() {
                 {day.conditionText}
               </span>
               {day.pop > 0 && (
-                <span className="text-xs text-blue-400/80">
+                <span className="flex items-center gap-0.5 text-xs text-blue-400/80">
+                  <Droplet />
                   {Math.round(day.pop)}%
                 </span>
               )}

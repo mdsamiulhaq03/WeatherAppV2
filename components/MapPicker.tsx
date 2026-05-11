@@ -37,7 +37,7 @@ function MapFlyTo({ lat, lon }: { lat: number; lon: number }) {
 
 export default function MapPicker({ lat, lon, onPick }: MapPickerProps) {
   return (
-    <div className="rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/8 h-72">
+    <div className="rounded-2xl overflow-hidden border border-zinc-200 dark:border-white/8 h-72 relative">
       <Map center={[lon, lat]} zoom={5}>
         <MapClickHandler onPick={onPick} />
         <MapFlyTo lat={lat} lon={lon} />
@@ -48,6 +48,9 @@ export default function MapPicker({ lat, lon, onPick }: MapPickerProps) {
           </MarkerContent>
         </MapMarker>
       </Map>
+      <div className="absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs bg-black/55 text-white backdrop-blur-sm pointer-events-none whitespace-nowrap select-none">
+        Click anywhere to load weather for that location
+      </div>
     </div>
   );
 }

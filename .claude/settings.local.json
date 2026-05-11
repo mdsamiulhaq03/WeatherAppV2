@@ -5,7 +5,9 @@
       "Bash(npm install *)",
       "Bash(npx tsc *)",
       "Bash(npm run *)",
-      "PowerShell(New-Item *)"
+      "PowerShell(New-Item *)",
+      "Bash(Get-ChildItem -Path \"E:\\\\Projects\\\\WeatherApp\" -Force)",
+      "Bash(Select-Object Name)"
     ]
   }
 }

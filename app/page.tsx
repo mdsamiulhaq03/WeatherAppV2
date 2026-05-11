@@ -41,6 +41,7 @@ export default function Home() {
       weather.setHourly(forecast.hourly);
       weather.setAqi(aqi);
       weather.setUvi(uvi);
+      weather.setLastUpdated(new Date());
       saveLastCity(current.city);
     } catch (e: unknown) {
       weather.setError((e as Error)?.message ?? "Failed to fetch weather data.");
@@ -66,6 +67,7 @@ export default function Home() {
       weather.setHourly(forecast.hourly);
       weather.setAqi(aqi);
       weather.setUvi(uvi);
+      weather.setLastUpdated(new Date());
     } catch (e: unknown) {
       weather.setError((e as Error)?.message ?? "City not found.");
     } finally {
@@ -100,11 +102,16 @@ export default function Home() {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h1 className="text-xl font-bold text-green-900 dark:text-white tracking-tight">
-              Batas Weather 
+              Batas Weather
             </h1>
             {weather.current && (
               <p className="text-sm text-zinc-500">
                 {new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}
+              </p>
+            )}
+            {weather.lastUpdated && (
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Updated {weather.lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </p>
             )}
           </div>

@@ -9,7 +9,7 @@ import StyledComponentsRegistry from "@/lib/StyledComponentsRegistry";
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Weather App",
+  title: "Batas Weather",
   description: "Animated weather with forecasts, maps & air quality",
 };
 

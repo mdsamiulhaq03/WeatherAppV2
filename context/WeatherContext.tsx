@@ -11,6 +11,7 @@ interface WeatherState {
   loading: boolean;
   error: string | null;
   unit: "C" | "F";
+  lastUpdated: Date | null;
 }
 
 interface WeatherContextType extends WeatherState {
@@ -22,6 +23,7 @@ interface WeatherContextType extends WeatherState {
   setLoading: (l: boolean) => void;
   setError: (e: string | null) => void;
   setUnit: (u: "C" | "F") => void;
+  setLastUpdated: (d: Date | null) => void;
 }
 
 const WeatherContext = createContext<WeatherContextType>({} as WeatherContextType);
@@ -35,6 +37,7 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unit, setUnit] = useState<"C" | "F">("C");
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   return (
     <WeatherContext.Provider
@@ -47,6 +50,7 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
         loading, setLoading,
         error, setError,
         unit, setUnit,
+        lastUpdated, setLastUpdated,
       }}
     >
       {children}
