@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
+import { motion, type Variants, type Easing } from "framer-motion";
 import { useWeather } from "@/context/WeatherContext";
 import {
   fetchCurrentWeather,
@@ -10,6 +11,7 @@ import {
   fetchUVI,
 } from "@/lib/weather";
 import { saveLastCity, loadLastCity } from "@/lib/storage";
+import { useTheme } from "@/context/ThemeContext";
 import SearchBar from "@/components/SearchBar";
 import WeatherCard from "@/components/WeatherCard";
 import Forecast from "@/components/Forecast";
@@ -18,12 +20,33 @@ import ExtraStats from "@/components/ExtraStats";
 import UnitToggle from "@/components/UnitToggle";
 import ThemeToggle from "@/components/ThemeToggle";
 import Skeleton from "@/components/Skeleton";
+import Image from "next/image";
 
 const MapPicker = dynamic(() => import("@/components/MapPicker"), { ssr: false });
 
+const ease: Easing = "easeOut";
+const fadeUp: Variants = {
+  hidden: { opacity: 0, y: 16, filter: "blur(8px)" },
+  visible: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.5, ease } },
+};
+
+function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+  return (
+    <motion.div
+      variants={fadeUp}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
 
 export default function Home() {
   const weather = useWeather();
+  const { dark } = useTheme();
   const initialized = useRef(false);
 
   const loadAllData = useCallback(async (lat: number, lon: number) => {
@@ -99,62 +122,74 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-zinc-50 dark:bg-black">
       <div className="max-w-3xl mx-auto px-4 py-8 space-y-5">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-xl font-bold text-green-900 dark:text-white tracking-tight">
-              Batas Weather
-            </h1>
-            {weather.current && (
-              <p className="text-sm text-zinc-500">
-                {new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}
-              </p>
-            )}
-            {weather.lastUpdated && (
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Updated {weather.lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-              </p>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <UnitToggle />
-            <ThemeToggle />
-          </div>
-        </div>
 
-        <SearchBar
-          onSearch={handleSearch}
-          loading={weather.loading}
-          onLocate={() => {
-            if (!navigator.geolocation) return;
-            weather.setLoading(true);
-            navigator.geolocation.getCurrentPosition(
-              (pos) => loadAllData(pos.coords.latitude, pos.coords.longitude),
-              () => weather.setLoading(false),
-            );
-          }}
-        />
+        <Reveal>
+          <div className="grid grid-cols-2 items-center gap-4">
+        <Image src={dark ? "/HawaIcon.png" : "/HawaIconwhite.png"} alt="Hawa Weather" width={100} height={100} priority />
+            <div className="flex items-center justify-end gap-2">
+              <UnitToggle />
+              <ThemeToggle />
+            </div>
+          </div>
+          {weather.current && (
+            <p className="text-md font-bold text-zinc-700 dark:text-zinc-300 mt-4">
+              {new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}
+            </p>
+          )}
+          {weather.lastUpdated && (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+              Updated {weather.lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            </p>
+          )}
+        </Reveal>
+
+        <Reveal delay={0.05}>
+          <SearchBar
+            onSearch={handleSearch}
+            loading={weather.loading}
+            onLocate={() => {
+              if (!navigator.geolocation) return;
+              weather.setLoading(true);
+              navigator.geolocation.getCurrentPosition(
+                (pos) => loadAllData(pos.coords.latitude, pos.coords.longitude),
+                () => weather.setLoading(false),
+              );
+            }}
+          />
+        </Reveal>
 
         {weather.error && (
-          <div className="rounded-2xl p-4 bg-red-500/20 border border-red-400/30 text-red-500 dark:text-red-300 text-sm">
-            {weather.error}
-          </div>
+          <Reveal>
+            <div className="rounded-2xl p-4 bg-red-500/20 border border-red-400/30 text-red-500 dark:text-red-300 text-sm">
+              {weather.error}
+            </div>
+          </Reveal>
         )}
 
         {weather.loading && !weather.current && <Skeleton />}
 
         {weather.current && (
           <>
-            <WeatherCard />
-            <HourlyStrip />
-            <Forecast />
-            <ExtraStats />
-            <MapPicker
-              lat={weather.current.lat}
-              lon={weather.current.lon}
-              onPick={(lat, lon) => loadAllData(lat, lon)}
-            />
+            <Reveal delay={0.05}><WeatherCard /></Reveal>
+            <Reveal delay={0.1}><HourlyStrip /></Reveal>
+            <Reveal><Forecast /></Reveal>
+            <Reveal><ExtraStats /></Reveal>
+            <Reveal>
+              <MapPicker
+                lat={weather.current.lat}
+                lon={weather.current.lon}
+                onPick={(lat, lon) => loadAllData(lat, lon)}
+              />
+            </Reveal>
           </>
         )}
+
+        <Reveal>
+          <footer className="pt-4 pb-2 text-center text-xs text-zinc-400 dark:text-zinc-600">
+            Crafted with <span className="text-red-500">♥</span> by Samiul
+          </footer>
+        </Reveal>
+
       </div>
     </main>
   );

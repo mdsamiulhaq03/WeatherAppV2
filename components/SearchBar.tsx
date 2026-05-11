@@ -17,7 +17,7 @@ export default function SearchBar({ onSearch, onLocate, loading }: SearchBarProp
   };
 
   return (
-    <div className="flex items-center gap-2 w-full max-w-2xl mx-auto">
+    <div className="flex items-center gap-2 w-full">
       <form
         onSubmit={handleSubmit}
         className="flex items-center border pl-4 gap-2 bg-white dark:bg-zinc-900 border-zinc-300 dark:border-white/10 h-[46px] rounded-full overflow-hidden flex-1"
@@ -30,12 +30,12 @@ export default function SearchBar({ onSearch, onLocate, loading }: SearchBarProp
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="Search city..."
-          className="w-full h-full outline-none text-sm bg-transparent text-zinc-800 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500"
+          className="w-full h-full outline-none text-sm bg-transparent text-zinc-800 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 flex-1"
         />
         <button
           type="submit"
           disabled={loading}
-          className="bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 w-28 h-9 rounded-full text-sm font-medium text-white mr-[5px] shrink-0 transition-colors flex items-center justify-center gap-1.5"
+          className="bg-purple-700 hover:bg-purple-800 disabled:opacity-50 w-28 h-9 rounded-full text-sm font-medium text-white mr-[5px] shrink-0 transition-colors flex items-center justify-center gap-1.5"
         >
           {loading ? (
             <>
@@ -53,12 +53,15 @@ export default function SearchBar({ onSearch, onLocate, loading }: SearchBarProp
         onClick={onLocate}
         disabled={loading}
         title="Use my location"
-        className="shrink-0 w-[46px] h-[46px] rounded-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-white/10 flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-indigo-500 dark:hover:text-indigo-400 hover:border-indigo-400 dark:hover:border-indigo-500 disabled:opacity-50 transition-colors"
+        className="shrink-0 w-[46px] h-[46px] rounded-full bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-white/10 flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-purple-600 dark:hover:text-purple-400 hover:border-purple-400 dark:hover:border-purple-500 disabled:opacity-50 transition-colors"
       >
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="2" x2="5" y1="12" y2="12"/>
+          <line x1="19" x2="22" y1="12" y2="12"/>
+          <line x1="12" x2="12" y1="2" y2="5"/>
+          <line x1="12" x2="12" y1="19" y2="22"/>
+          <circle cx="12" cy="12" r="7"/>
           <circle cx="12" cy="12" r="3"/>
-          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
-          <circle cx="12" cy="12" r="8" opacity="0.3"/>
         </svg>
       </button>
     </div>
